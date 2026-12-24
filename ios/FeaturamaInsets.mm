@@ -4,6 +4,8 @@
 #import <UIKit/UIKit.h>
 #endif
 
+#import <Security/Security.h>
+
 #ifdef RCT_NEW_ARCH_ENABLED
 #import <FeaturamaInsetsSpec/FeaturamaInsetsSpec.h>
 #endif
@@ -82,6 +84,19 @@ RCT_EXPORT_SYNCHRONOUS_TYPED_METHOD(NSDictionary *, getSafeAreaInsets)
 {
   // Runs on JS thread — return cached values (populated on main thread during init)
   return _cachedInsets ?: @{@"top": @(0), @"right": @(0), @"bottom": @(0), @"left": @(0)};
+}
+
+RCT_EXPORT_SYNCHRONOUS_TYPED_METHOD(NSString *, getRandomHex)
+{
+  uint8_t bytes[32];
+  if (SecRandomCopyBytes(kSecRandomDefault, sizeof(bytes), bytes) != errSecSuccess) {
+    return @"";
+  }
+  NSMutableString *hex = [NSMutableString stringWithCapacity:sizeof(bytes) * 2];
+  for (size_t i = 0; i < sizeof(bytes); i++) {
+    [hex appendFormat:@"%02x", bytes[i]];
+  }
+  return hex;
 }
 
 - (NSDictionary *)getConstants

@@ -6,6 +6,7 @@ import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.module.annotations.ReactModule
+import java.security.SecureRandom
 
 @ReactModule(name = FeaturamaInsetsModule.NAME)
 class FeaturamaInsetsModule(
@@ -49,6 +50,12 @@ class FeaturamaInsetsModule(
             result.putDouble("left", 0.0)
         }
         return result
+    }
+
+    override fun getRandomHex(): String {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it) }
     }
 
     override fun getTypedExportedConstants(): Map<String, Any> {
