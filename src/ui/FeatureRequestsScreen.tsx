@@ -14,7 +14,10 @@ import { getDeviceLocale } from './utils/locale';
 import { getOrCreateVoterId } from './utils/voterId';
 import { useProjectConfig } from './utils/useProjectConfig';
 import { findRequest } from './utils/findRequest';
-import { findShippedRequest, storeReviewUrl, type ShippedRequest } from './utils/shippedReview';
+import { useIsAppActive } from './utils/useSupportChat';
+import {
+  findShippedRequest, markShippedRequestShown, storeReviewUrl, type ShippedRequest,
+} from './utils/shippedReview';
 import { Header } from './components/Header';
 import { FilterTabs } from './components/FilterTabs';
 import { CreateRequestForm } from './components/CreateRequestForm';
@@ -58,6 +61,8 @@ export function FeatureRequestsScreen({
   const [shipped, setShipped] = useState<ShippedRequest | null>(null);
   const onRequestShippedRef = useRef(onRequestShipped);
   onRequestShippedRef.current = onRequestShipped;
+  const notifiedShippedIdRef = useRef<string | null>(null);
+  const isAppActive = useIsAppActive();
   const [activeFilter, setActiveFilter] = useState<RequestFilter>(initialFilter);
   const [isAdding, setIsAdding] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -105,6 +110,15 @@ export function FeatureRequestsScreen({
   const storeUrl = storeReviewUrl(config?.reviewLinks, Platform.OS);
   const hasCallback = onRequestShipped !== undefined;
 
+  const notifyShipped = useCallback((request: FeatureRequest) => {
+    if (notifiedShippedIdRef.current === request.id) return;
+    notifiedShippedIdRef.current = request.id;
+    markShippedRequestShown(request.id).catch(() => {
+      // Without storage the request is offered again on the next visit.
+    });
+    onRequestShippedRef.current?.(request);
+  }, []);
+
   // Runs once per board visit, after identity and config are known.
   useEffect(() => {
     setShipped(null);
@@ -113,7 +127,8 @@ export function FeatureRequestsScreen({
     findShippedRequest(client, voterId, storeUrl !== null || hasCallback).then((result) => {
       if (!active || !result) return;
       setShipped(result);
-      onRequestShippedRef.current?.(result.request);
+      // With a store link, this waits until the card is on screen.
+      if (storeUrl === null) notifyShipped(result.request);
     }).catch(() => {
       // The review card is optional. Storage or network failures must not affect the board.
     });
@@ -379,6 +394,8 @@ export function FeatureRequestsScreen({
                   isOwn={shipped.isOwn}
                   storeUrl={storeUrl}
                   strings={strings}
+                  isVisible={isActive && isAppActive}
+                  onShown={notifyShipped}
                   onPress={handleRequestPress}
                   onDismiss={() => setShipped(null)}
                 />

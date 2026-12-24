@@ -91,17 +91,16 @@ async function fetchDoneRequests(client: FeaturamaClient, voterId: string): Prom
 /**
  * Compares the Done list with the previous board visit and returns at most one request
  * this device submitted or voted for. The first visit only records a baseline.
- * With `canNotify` false nothing is marked as shown, so the 90-day limit is not used up.
+ * The request is offered again on the next visit until `markShippedRequestShown` is called.
  */
 export function findShippedRequest(
   client: FeaturamaClient,
   voterId: string,
   canNotify: boolean
 ): Promise<ShippedRequest | null> {
-  // A remount during the check (React StrictMode) must reuse it, or the second run would
-  // find the request already marked as shown.
+  // A remount during the check (React StrictMode) reuses it.
   if (inFlight?.client === client && inFlight.voterId === voterId) return inFlight.promise;
-  const promise = runCheck(client, voterId, canNotify, Date.now()).finally(() => {
+  const promise = runCheck(client, voterId, canNotify).finally(() => {
     if (inFlight?.promise === promise) inFlight = null;
   });
   inFlight = { client, voterId, promise };
@@ -113,8 +112,7 @@ let inFlight: { client: FeaturamaClient; voterId: string; promise: Promise<Shipp
 async function runCheck(
   client: FeaturamaClient,
   voterId: string,
-  canNotify: boolean,
-  now: number
+  canNotify: boolean
 ): Promise<ShippedRequest | null> {
   const doneRequests = (await fetchDoneRequests(client, voterId)).filter(isDone);
   const doneIds = doneRequests.map((request) => request.id);
@@ -135,13 +133,23 @@ async function runCheck(
     .filter((request) => !known.has(request.id) && !shown.has(request.id))
     .map((request) => ({ request, isOwn: request.submitterIdentifier === voterId }))
     .filter(({ request, isOwn }) => isOwn || request.hasVoted === true);
-  const allowed = canNotify && (previous.lastShownAt === null || now - previous.lastShownAt >= MIN_INTERVAL_MS);
+  const allowed = canNotify && (previous.lastShownAt === null || Date.now() - previous.lastShownAt >= MIN_INTERVAL_MS);
   const shipped = allowed ? candidates.find((c) => c.isOwn) ?? candidates[0] ?? null : null;
 
   await getStorage().setItem(STORAGE_KEY, JSON.stringify({
-    knownDoneIds: merge(previous.knownDoneIds, doneIds),
-    shownIds: shipped ? merge(previous.shownIds, [shipped.request.id]) : previous.shownIds,
-    lastShownAt: shipped ? now : previous.lastShownAt,
+    ...previous,
+    knownDoneIds: merge(previous.knownDoneIds, doneIds.filter((id) => id !== shipped?.request.id)),
   } satisfies ShippedReviewState));
   return shipped;
+}
+
+/** Call when the card is on screen or the callback ran. Starts the 90 days. */
+export async function markShippedRequestShown(requestId: string): Promise<void> {
+  const previous = await readState();
+  if (!previous) return;
+  await getStorage().setItem(STORAGE_KEY, JSON.stringify({
+    knownDoneIds: merge(previous.knownDoneIds, [requestId]),
+    shownIds: merge(previous.shownIds, [requestId]),
+    lastShownAt: Date.now(),
+  } satisfies ShippedReviewState));
 }

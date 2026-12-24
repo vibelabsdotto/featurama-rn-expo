@@ -1,5 +1,5 @@
 import type { JSX, ReactElement } from 'react';
-import { View, Text, FlatList, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, FlatList, ScrollView, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { RequestCard } from './RequestCard';
 import type { FeatureRequest, PaginatedResponse } from '../../types';
@@ -15,7 +15,7 @@ interface RequestListProps {
   onToggleVote: (id: string) => void;
   onRefetch: () => Promise<void>;
   onRequestPress: (request: FeatureRequest) => void;
-  /** First element of the scrolling list. Not shown in loading, error or empty states. */
+  /** First element of the scrolling list, also above the empty state. Not shown in loading and error states. */
   header?: ReactElement | null;
 }
 
@@ -57,10 +57,13 @@ export function RequestList({
   // Empty state
   if (data && data.items.length === 0 && !isLoading) {
     return (
-      <View style={styles.centered}>
-        <Text style={[styles.emptyText, { color: theme.textSecondary }]}>{strings.empty}</Text>
-        <Text style={[styles.emptyHint, { color: theme.textSecondary }]}>{strings.emptyHint}</Text>
-      </View>
+      <ScrollView contentContainerStyle={[styles.emptyContent, { paddingBottom: safeAreaBottom + 80 }]}>
+        {header ? <View style={styles.listContent}>{header}</View> : null}
+        <View style={styles.empty}>
+          <Text style={[styles.emptyText, { color: theme.textSecondary }]}>{strings.empty}</Text>
+          <Text style={[styles.emptyHint, { color: theme.textSecondary }]}>{strings.emptyHint}</Text>
+        </View>
+      </ScrollView>
     );
   }
 
@@ -94,6 +97,15 @@ export function RequestList({
 const styles = StyleSheet.create({
   centered: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 32,
+  },
+  emptyContent: {
+    flexGrow: 1,
+  },
+  empty: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 32,

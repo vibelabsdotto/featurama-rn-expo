@@ -286,7 +286,7 @@ In a custom UI pass `await client.getIdentifier()` as `submitterIdentifier` and 
 
 Set the App Store and Google Play links in the project dashboard. `getConfig()` returns them as `reviewLinks: { appStoreUrl, playStoreUrl }`. Older servers omit the field.
 
-When a request this device submitted or voted for has moved to Done since the last board visit, the board shows a dismissible card at the top of the list: "Your idea is live", the request title and a "Rate the app" button. The button opens the App Store review page on iOS and the Google Play listing on Android. Other platforms, or a missing link for the running platform, get no card. Each request shows the card once, and a device sees at most one card every 90 days. The first board visit only records which requests are already done. Declined requests never trigger it.
+When a request this device submitted or voted for has moved to Done since the last board visit, the board shows a dismissible card at the top of the list, also when the open tab is empty: "Your idea is live", the request title and a "Rate the app" button. The button opens the App Store review page on iOS and the Google Play listing on Android. Other platforms, or a missing link for the running platform, get no card. Each request shows the card once, and a device sees at most one card every 90 days. Both count from the moment the card is on screen. The first board visit only records which requests are already done. Declined requests never trigger it.
 
 The SDK never calls the native review prompt. To use it, pass `onRequestShipped`. It fires under the same rules, also when no store link is set:
 

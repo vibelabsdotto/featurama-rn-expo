@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, Linking, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { CloseIcon } from '../icons';
@@ -11,6 +11,10 @@ interface ShippedReviewCardProps {
   isOwn: boolean;
   storeUrl: string;
   strings: FeaturamaStrings;
+  /** False while the board is mounted but not on screen. */
+  isVisible: boolean;
+  /** Runs when the card is on screen. */
+  onShown: (request: FeatureRequest) => void;
   onPress: (request: FeatureRequest) => void;
   onDismiss: () => void;
 }
@@ -20,6 +24,8 @@ export function ShippedReviewCard({
   isOwn,
   storeUrl,
   strings,
+  isVisible,
+  onShown,
   onPress,
   onDismiss,
 }: ShippedReviewCardProps): JSX.Element {
@@ -27,6 +33,10 @@ export function ShippedReviewCard({
   const [openFailed, setOpenFailed] = useState(false);
   const openingRef = useRef(false);
   const title = isOwn ? strings.shippedTitleOwn : strings.shippedTitleVoted;
+
+  useEffect(() => {
+    if (isVisible) onShown(request);
+  }, [isVisible, onShown, request]);
 
   async function openStore() {
     if (openingRef.current) return;

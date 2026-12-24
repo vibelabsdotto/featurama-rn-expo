@@ -25,7 +25,7 @@ function statusOf(error: unknown): SupportStatus {
   }
 }
 
-function useIsAppActive(): boolean {
+export function useIsAppActive(): boolean {
   const [isActive, setIsActive] = useState(AppState.currentState !== 'background');
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setIsActive(state === 'active'));
