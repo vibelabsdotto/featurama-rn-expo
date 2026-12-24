@@ -21,6 +21,7 @@ All new packages are optional. On a server without the new features the SDK beha
 
 ### Changed
 
+- In Expo Go the screens keep clear of the status bar and the home indicator. Without the SDK's native module the insets come from `react-native-safe-area-context`.
 - The native module also creates the secure token for the chat. Rebuild plain React Native apps.
 - Android: the comment field stays directly above the keyboard in apps with `softwareKeyboardLayoutMode: 'pan'`. While a comment or chat field is open, the native module sets the window's soft input mode and then restores yours. Rebuild the app for this.
 - Android without edge-to-edge: the comment field is no longer pushed up twice in a React Native `Modal`, and the screens no longer add space for system bars the window already keeps clear.
