@@ -21,7 +21,6 @@ export interface SupportState {
 }
 
 function mergeMessages(current: SupportMessage[], incoming: SupportMessage[]): SupportMessage[] {
-  if (incoming.length === 0) return current;
   const byId = new Map(current.map((message) => [message.id, message]));
   for (const message of incoming) byId.set(message.id, message);
   return Array.from(byId.values()).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
@@ -96,6 +95,7 @@ export class SupportStore {
   }
 
   private add(incoming: SupportMessage[]): void {
+    if (incoming.length === 0) return;
     const delivered = new Set(incoming.map(({ clientMessageId }) => clientMessageId));
     this.update({
       messages: mergeMessages(this.state.messages, incoming),
