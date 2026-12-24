@@ -41,6 +41,8 @@ function isUnsupported(error: unknown): boolean {
 export class FeaturamaClient {
   private readonly apiKey: string;
   private readonly baseUrl: string;
+  private readonly hasOwnBaseUrl: boolean;
+  private hasReportedRejectedKey = false;
   private readonly timeout: number;
   private readonly appVersion?: string;
   private readonly appBuild?: string;
@@ -56,6 +58,7 @@ export class FeaturamaClient {
 
     this.apiKey = config.apiKey;
     this.baseUrl = config.baseUrl || DEFAULT_BASE_URL;
+    this.hasOwnBaseUrl = Boolean(config.baseUrl);
     this.timeout = config.timeout || DEFAULT_TIMEOUT;
     this.appVersion = config.appVersion;
     this.appBuild = config.appBuild;
@@ -90,6 +93,7 @@ export class FeaturamaClient {
       clearTimeout(timeoutId);
 
       if (!response.ok) {
+        if (response.status === 401) this.reportRejectedKey();
         throw await FeaturamaError.fromResponse(response);
       }
 
@@ -110,6 +114,17 @@ export class FeaturamaClient {
 
       throw FeaturamaError.networkError();
     }
+  }
+
+  /** Tells the developer once why nothing loads. Users only see the general error. */
+  private reportRejectedKey(): void {
+    if (!__DEV__ || this.hasReportedRejectedKey) return;
+    this.hasReportedRejectedKey = true;
+    console.error(this.hasOwnBaseUrl
+      ? `Featurama: ${this.baseUrl} rejected your API key. The key does not belong to this server. Check apiKey and baseUrl.`
+      : `Featurama: ${this.baseUrl} rejected your API key. This server is the default since version 0.2.0. `
+        + "If you created the key on https://api.featurama.app, set baseUrl: 'https://api.featurama.app' in your config. "
+        + 'Keys from the dashboard on featurama.app work with the default server.');
   }
 
   /** Request that proves which installation it comes from */

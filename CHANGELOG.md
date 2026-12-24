@@ -17,7 +17,7 @@
 - `initialRequestId`, `initialFilter` and `isActive` props.
 - `client.getIdentifier()` for custom UIs.
 
-All new packages are optional. On a server without the new features the SDK behaves like 0.1.5.
+All new packages are optional. On a server without the new features the SDK behaves like 0.1.x.
 
 ### Changed
 
@@ -27,3 +27,11 @@ All new packages are optional. On a server without the new features the SDK beha
 - Android without edge-to-edge: the comment field is no longer pushed up twice in a React Native `Modal`, and the screens no longer add space for system bars the window already keeps clear.
 - Long request titles wrap before the comment bubble on the board.
 - The button for a new request has a localized accessibility label.
+
+## 0.1.6
+
+### Fixed
+
+- Android builds work again with React Native 0.88 and later, which new Expo SDK 58 apps use. Version 0.1.5 stopped with `Unresolved reference 'currentActivity'` in `FeaturamaInsetsModule.kt`. If you patched 0.1.5 with `patch-package`, delete that patch file.
+
+Nothing else changed since 0.1.5. The default `baseUrl` is still `https://api.featurama.app`.

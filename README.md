@@ -221,10 +221,12 @@ messaging().onNotificationOpenedApp((message) => {
 
 ## Upgrade to 0.2.0
 
-**Breaking: the default server is now `https://newapi.featurama.app`.** Up to 0.1.5 it was `https://api.featurama.app`. The two instances do not share projects, requests or keys.
+**Breaking: the default server is now `https://newapi.featurama.app`.** In 0.1.x it was `https://api.featurama.app`. The two instances do not share projects, requests or keys.
 
 - Your key is from the new instance and you set `baseUrl: 'https://newapi.featurama.app'`: nothing breaks, you can remove `baseUrl`.
 - Your key is from the old instance: create the project on the new instance and use its key. Until then keep the old server with `baseUrl: 'https://api.featurama.app'`. The board works there as before. Chat, images, `identify` and push are not available on the old server and stay hidden.
+
+If the server rejects your key, development builds explain this once in the console.
 
 `^0.1.x` ranges do not pick up 0.2.0. You decide when to update.
 
