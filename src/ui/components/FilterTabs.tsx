@@ -32,6 +32,7 @@ export function FilterTabs({ activeFilter, onFilterChange, strings }: FilterTabs
             onPress={() => onFilterChange(key)}
           >
             <Text
+              maxFontSizeMultiplier={1.4}
               style={[
                 styles.segmentText,
                 { color: activeFilter === key ? theme.text : theme.textSecondary },

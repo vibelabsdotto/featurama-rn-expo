@@ -24,10 +24,10 @@ export function SupportEntry({ unreadCount, strings, onPress }: SupportEntryProp
         : strings.supportEntry}
     >
       <ChatBubbleIcon size={20} color={theme.accent} />
-      <Text style={[styles.label, { color: theme.text }]}>{strings.supportEntry}</Text>
+      <Text maxFontSizeMultiplier={1.8} style={[styles.label, { color: theme.text }]}>{strings.supportEntry}</Text>
       {unreadCount > 0 && (
         <View style={[styles.badge, { backgroundColor: theme.accent }]}>
-          <Text style={[styles.badgeText, { color: theme.accentForeground }]}>
+          <Text maxFontSizeMultiplier={1.8} style={[styles.badgeText, { color: theme.accentForeground }]}>
             {unreadCount > 99 ? '99+' : unreadCount}
           </Text>
         </View>

@@ -32,7 +32,7 @@ export function Header({ title, strings, onClose, onBack, insetTop }: HeaderProp
       ) : (
         <View style={styles.headerButton} />
       )}
-      <Text style={[styles.headerTitle, { color: theme.text }]}>{title ?? strings.title}</Text>
+      <Text maxFontSizeMultiplier={1.4} style={[styles.headerTitle, { color: theme.text }]}>{title ?? strings.title}</Text>
       <View style={styles.headerButton} />
     </View>
   );
