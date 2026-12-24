@@ -1,6 +1,7 @@
 package com.featurama.reactnative
 
 import android.os.Build
+import android.view.View
 import android.view.Window
 import android.view.WindowManager.LayoutParams
 import androidx.core.view.ViewCompat
@@ -59,9 +60,14 @@ class FeaturamaInsetsModule(
                 WindowInsetsCompat.Type.systemBars()
                     or WindowInsetsCompat.Type.displayCutout()
             )
-            result.putDouble("top", (insets.top / density).toDouble())
+            // Without edge-to-edge the system already keeps the content clear of its bars.
+            val content = rootView.findViewById<View>(android.R.id.content)
+            val location = IntArray(2)
+            content.getLocationInWindow(location)
+            val spaceBelow = if (content.height == 0) 0 else rootView.height - location[1] - content.height
+            result.putDouble("top", (maxOf(0, insets.top - location[1]) / density).toDouble())
             result.putDouble("right", (insets.right / density).toDouble())
-            result.putDouble("bottom", (insets.bottom / density).toDouble())
+            result.putDouble("bottom", (maxOf(0, insets.bottom - spaceBelow) / density).toDouble())
             result.putDouble("left", (insets.left / density).toDouble())
         } else {
             result.putDouble("top", 0.0)

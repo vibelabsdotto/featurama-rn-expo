@@ -10,7 +10,7 @@ import type { Spec } from '../../NativeFeaturamaInsets';
  */
 export function useKeyboardOverlap(keyboardVerticalOffset: number, isActive: boolean): {
   overlap: number;
-  onLayout: ((event: LayoutChangeEvent) => void) | undefined;
+  onLayout: (event: LayoutChangeEvent) => void;
 } {
   // On Android, manually track keyboard height instead of using KeyboardAvoidingView
   // which doesn't properly reset after keyboard dismissal.
@@ -25,6 +25,17 @@ export function useKeyboardOverlap(keyboardVerticalOffset: number, isActive: boo
     });
     return () => { showSub.remove(); hideSub.remove(); };
   }, []);
+
+  // A window that is not edge-to-edge can shrink by exactly the keyboard height, for example
+  // the one of an RN Modal. The last container heights, newest last, show this no matter
+  // whether the layout or the keyboard event arrives first.
+  const [androidHeights, setAndroidHeights] = useState([0]);
+  const handleAndroidLayout = useCallback((event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    setAndroidHeights((heights) => [...heights.filter((h) => h !== height), height].slice(-8));
+  }, []);
+  const androidHeight = androidHeights[androidHeights.length - 1];
+  const isResizedByHost = androidHeights.some((h) => Math.abs(h - androidHeight - androidKeyboardHeight) <= 1);
 
   // With `adjustPan` the system would move the window on top of the margin set here.
   useEffect(() => {
@@ -83,5 +94,5 @@ export function useKeyboardOverlap(keyboardVerticalOffset: number, isActive: boo
 
   return isIOS
     ? { overlap: keyboardOverlap, onLayout: handleContainerLayout }
-    : { overlap: androidKeyboardHeight, onLayout: undefined };
+    : { overlap: isResizedByHost ? 0 : androidKeyboardHeight, onLayout: handleAndroidLayout };
 }
