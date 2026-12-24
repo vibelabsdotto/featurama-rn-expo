@@ -36,6 +36,8 @@
     "react-native.config.js",
     "LICENSE",
     "README.md",
+    "!android/build",
+    "!ios/build",
     "!**/__tests__",
     "!**/__fixtures__",
     "!**/__mocks__"
