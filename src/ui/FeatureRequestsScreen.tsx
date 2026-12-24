@@ -3,12 +3,17 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Alert, Platform, View, StyleSheet } from 'react-native';
 import { useFeaturama } from '../hooks/useFeaturama';
 import { useRequests } from '../hooks/useRequests';
+import { useUnreadSupportCount } from '../hooks/useUnreadSupportCount';
+import { enablePush } from '../push';
+import { sendWithImages, type LocalImage } from '../uploads';
 import { useAutoInsets } from './utils/useAutoInsets';
 import { createTheme } from './theme/createTheme';
 import { ThemeContext } from './theme/ThemeContext';
 import { getStringsForLocale } from './strings';
 import { getDeviceLocale } from './utils/locale';
 import { getOrCreateVoterId } from './utils/voterId';
+import { useProjectConfig } from './utils/useProjectConfig';
+import { findRequest } from './utils/findRequest';
 import { findShippedRequest, storeReviewUrl, type ShippedRequest } from './utils/shippedReview';
 import { Header } from './components/Header';
 import { FilterTabs } from './components/FilterTabs';
@@ -18,8 +23,10 @@ import { RequestDetailView } from './components/RequestDetailView';
 import { Branding } from './components/Branding';
 import { ShippedReviewCard } from './components/ShippedReviewCard';
 import { Fab } from './components/Fab';
+import { SupportChat } from './components/SupportChat';
+import { SupportEntry } from './components/SupportEntry';
 import type { FeatureRequestsScreenInternalProps } from './types';
-import type { ProjectConfig, RequestFilter, FeatureRequest, Comment } from '../types';
+import type { RequestFilter, FeatureRequest, Comment } from '../types';
 
 export function FeatureRequestsScreen({
   colorScheme,
@@ -33,6 +40,9 @@ export function FeatureRequestsScreen({
   onNavigationChange,
   theme: themeOverrides,
   onRequestShipped,
+  initialRequestId,
+  initialFilter = 'new',
+  isActive = true,
 }: FeatureRequestsScreenInternalProps): JSX.Element {
   const theme = useMemo(
     () => ({ ...createTheme(accentColor, colorScheme), ...themeOverrides }),
@@ -42,16 +52,15 @@ export function FeatureRequestsScreen({
   const insets = useAutoInsets(safeAreaTop, safeAreaBottom);
   const effectiveKeyboardOffset = keyboardVerticalOffset ?? 0;
 
-  const { client } = useFeaturama();
+  const { client, push = 'expo' } = useFeaturama();
 
-  const [configState, setConfig] = useState<{ client: typeof client; value: ProjectConfig | null } | null>(null);
-  const config = configState?.client === client ? configState.value : null;
-  const configSettled = configState?.client === client;
+  const { config, isSettled: configSettled } = useProjectConfig(client);
   const [shipped, setShipped] = useState<ShippedRequest | null>(null);
   const onRequestShippedRef = useRef(onRequestShipped);
   onRequestShippedRef.current = onRequestShipped;
-  const [activeFilter, setActiveFilter] = useState<RequestFilter>('new');
+  const [activeFilter, setActiveFilter] = useState<RequestFilter>(initialFilter);
   const [isAdding, setIsAdding] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
   const [voterId, setVoterId] = useState<string | null>(null);
   const [voterIdError, setVoterIdError] = useState<Error | null>(null);
   const [identityAttempt, setIdentityAttempt] = useState(0);
@@ -71,6 +80,8 @@ export function FeatureRequestsScreen({
 
   const showBranding = config ? config.branding.showBranding : true;
   const emailCollection = config?.emailCollection ?? 'none';
+  const isSupportEnabled = config?.support?.enabled === true;
+  const unreadCount = useUnreadSupportCount({ enabled: isSupportEnabled && isActive && !isChatOpen });
 
   const { data, isLoading, error, refetch } = useRequests({
     pageSize: 50,
@@ -90,17 +101,6 @@ export function FeatureRequestsScreen({
     });
     return () => { active = false; };
   }, [identityAttempt]);
-
-  useEffect(() => {
-    let active = true;
-    client.getConfig().then((result) => {
-      if (active) setConfig({ client, value: result });
-    }).catch(() => {
-      // Config fetch failed, use defaults silently.
-      if (active) setConfig({ client, value: null });
-    });
-    return () => { active = false; };
-  }, [client]);
 
   const storeUrl = storeReviewUrl(config?.reviewLinks, Platform.OS);
   const hasCallback = onRequestShipped !== undefined;
@@ -132,18 +132,20 @@ export function FeatureRequestsScreen({
   }, [voterId, refetch]);
 
   const handleSubmit = useCallback(
-    async (title: string, description: string, email?: string) => {
+    async (title: string, description: string, email: string | undefined, images: LocalImage[]) => {
       if (!voterId) throw new Error('Request author is not ready');
-      await client.createRequest({
+      await sendWithImages(client, images, (attachmentIds) => client.createRequest({
         title,
         description,
         submitterIdentifier: voterId,
         ...(email ? { email } : {}),
-      });
+        attachmentIds,
+      }));
       setIsAdding(false);
+      void enablePush(client, push, locale);
       await refetch();
     },
-    [voterId, client, refetch]
+    [voterId, client, push, locale, refetch]
   );
 
   const handleToggleVote = useCallback(
@@ -199,6 +201,17 @@ export function FeatureRequestsScreen({
     [client, voterId]
   );
 
+  useEffect(() => {
+    if (!initialRequestId || voterId === null) return;
+    let active = true;
+    findRequest(client, initialRequestId, voterId).then((request) => {
+      if (active && request) void handleRequestPress(request);
+    }).catch(() => {
+      // Stay on the board when the request cannot be loaded.
+    });
+    return () => { active = false; };
+  }, [client, voterId, initialRequestId, handleRequestPress]);
+
   const handleBack = useCallback(() => {
     setSelectedRequest(null);
     setComments([]);
@@ -211,8 +224,10 @@ export function FeatureRequestsScreen({
       ? { screen: 'detail', title: selectedRequest.title, onBack: handleBack }
       : isAdding
         ? { screen: 'create', title: strings.newRequest, onBack: () => setIsAdding(false) }
-        : { screen: 'list', title: strings.title, onBack: onClose ?? (() => {}) });
-  }, [nativeHeader, onNavigationChange, selectedRequest, isAdding, strings, handleBack, onClose]);
+        : isChatOpen
+          ? { screen: 'support', title: strings.supportTitle, onBack: () => setIsChatOpen(false) }
+          : { screen: 'list', title: strings.title, onBack: onClose ?? (() => {}) });
+  }, [nativeHeader, onNavigationChange, selectedRequest, isAdding, isChatOpen, strings, handleBack, onClose]);
 
   const handleAddComment = useCallback(
     async (content: string) => {
@@ -314,6 +329,7 @@ export function FeatureRequestsScreen({
           <CreateRequestForm
             strings={strings}
             emailCollection={emailCollection}
+            uploads={config?.uploads}
             insetTop={insets.top}
             insetBottom={insets.bottom}
             keyboardVerticalOffset={effectiveKeyboardOffset}
@@ -321,9 +337,27 @@ export function FeatureRequestsScreen({
             onSubmit={handleSubmit}
             onCancel={() => setIsAdding(false)}
           />
+        ) : isChatOpen ? (
+          <>
+            {!nativeHeader && (
+              <Header title={strings.supportTitle} strings={strings}
+                onBack={() => setIsChatOpen(false)} insetTop={insets.top} />
+            )}
+            <SupportChat
+              config={config}
+              isVisible={isActive}
+              locale={locale}
+              strings={strings}
+              insetBottom={insets.bottom}
+              keyboardVerticalOffset={effectiveKeyboardOffset}
+            />
+          </>
         ) : (
           <>
             {!nativeHeader && <Header strings={strings} onClose={onClose} insetTop={insets.top} />}
+            {isSupportEnabled && (
+              <SupportEntry unreadCount={unreadCount} strings={strings} onPress={() => setIsChatOpen(true)} />
+            )}
             <FilterTabs
               activeFilter={activeFilter}
               onFilterChange={setActiveFilter}
@@ -351,7 +385,7 @@ export function FeatureRequestsScreen({
               ) : null}
             />
             {showBranding && <Branding safeAreaBottom={insets.bottom} />}
-            <Fab onPress={() => setIsAdding(true)} safeAreaBottom={insets.bottom} />
+            <Fab strings={strings} onPress={() => setIsAdding(true)} safeAreaBottom={insets.bottom} />
           </>
         )}
       </View>

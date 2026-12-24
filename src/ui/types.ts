@@ -1,8 +1,9 @@
 import type { FeaturamaTheme } from './theme/types';
-import type { FeatureRequest } from '../types';
+import type { FeatureRequest, RequestFilter } from '../types';
 import type { SupportedLocale } from './utils/locale';
 
-export interface FeatureRequestsScreenProps {
+/** Props shared by all bundled screens. */
+export interface SupportChatScreenProps {
   colorScheme: 'light' | 'dark';
   accentColor: string;
   /** App-selected language. When omitted, the SDK detects the device language. */
@@ -12,10 +13,11 @@ export interface FeatureRequestsScreenProps {
   safeAreaBottom?: number;
   keyboardVerticalOffset?: number;
   /**
-   * Called once when a request this device submitted or voted for has moved to Done
-   * since the last board visit. Use it to call your own native review prompt.
+   * Set to false while the screen is mounted but not visible, for example in an unfocused tab.
+   * The support chat then stops polling and marks nothing as read. The Expo Router screens
+   * handle this themselves.
    */
-  onRequestShipped?: (request: FeatureRequest) => void;
+  isActive?: boolean;
   /**
    * Override any theme color generated from accentColor/colorScheme.
    * Partial — only the keys you provide will be overridden.
@@ -32,6 +34,22 @@ export interface FeatureRequestsScreenProps {
   theme?: Partial<FeaturamaTheme>;
 }
 
+export interface FeatureRequestsScreenProps extends SupportChatScreenProps {
+  /**
+   * Called once when a request this device submitted or voted for has moved to Done
+   * since the last board visit. Use it to call your own native review prompt.
+   */
+  onRequestShipped?: (request: FeatureRequest) => void;
+  /** Opens this request, for example after a tap on its push notification. */
+  initialRequestId?: string;
+  /** Tab shown first (default: 'new') */
+  initialFilter?: RequestFilter;
+}
+
+export interface SupportChatScreenInternalProps extends SupportChatScreenProps {
+  nativeHeader?: boolean;
+}
+
 export interface FeatureRequestsScreenInternalProps extends FeatureRequestsScreenProps {
   nativeHeader?: boolean;
   onNavigationChange?: (state: FeaturamaNavigationState) => void;
@@ -39,6 +57,6 @@ export interface FeatureRequestsScreenInternalProps extends FeatureRequestsScree
 
 export interface FeaturamaNavigationState {
   title: string;
-  screen: 'list' | 'create' | 'detail';
+  screen: 'list' | 'create' | 'detail' | 'support';
   onBack: () => void;
 }

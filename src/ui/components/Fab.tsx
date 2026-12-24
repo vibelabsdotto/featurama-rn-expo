@@ -2,13 +2,15 @@ import type { JSX } from 'react';
 import { TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { PlusIcon } from '../icons';
+import type { FeaturamaStrings } from '../strings/en';
 
 interface FabProps {
+  strings: FeaturamaStrings;
   onPress: () => void;
   safeAreaBottom: number;
 }
 
-export function Fab({ onPress, safeAreaBottom }: FabProps): JSX.Element {
+export function Fab({ strings, onPress, safeAreaBottom }: FabProps): JSX.Element {
   const theme = useTheme();
 
   return (
@@ -16,7 +18,7 @@ export function Fab({ onPress, safeAreaBottom }: FabProps): JSX.Element {
       style={[styles.fab, { backgroundColor: theme.accent, bottom: safeAreaBottom + 24 }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel="Create feature request"
+      accessibilityLabel={strings.newRequest}
       activeOpacity={0.8}
     >
       <PlusIcon size={24} color={theme.accentForeground} />

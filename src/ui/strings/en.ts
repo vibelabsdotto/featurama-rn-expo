@@ -42,6 +42,24 @@ export interface FeaturamaStrings {
   shippedBody: string;
   rateApp: string;
   rateOpenError: string;
+  supportEntry: string;
+  supportTitle: string;
+  supportEmpty: string;
+  supportEmptyHint: string;
+  supportPlaceholder: string;
+  supportSend: string;
+  supportSending: string;
+  supportFailed: string;
+  supportOffline: string;
+  supportUnavailable: string;
+  /** {count} is replaced with the number. */
+  supportUnread: string;
+  today: string;
+  yesterday: string;
+  addImage: string;
+  removeImage: string;
+  openImage: string;
+  imageError: string;
 }
 
 export const defaultStrings: FeaturamaStrings = {
@@ -87,4 +105,21 @@ export const defaultStrings: FeaturamaStrings = {
   shippedBody: '"{title}" is now in the app.',
   rateApp: 'Rate the app',
   rateOpenError: 'Couldn\'t open the store.',
+  supportEntry: 'Ask a question or report a problem',
+  supportTitle: 'Support',
+  supportEmpty: 'How can we help?',
+  supportEmptyHint: 'Ask a question or describe a problem. You will get the reply here.',
+  supportPlaceholder: 'Write a message...',
+  supportSend: 'Send message',
+  supportSending: 'Sending...',
+  supportFailed: 'Not sent. Tap to try again.',
+  supportOffline: 'No connection. Trying again...',
+  supportUnavailable: 'Support chat is not available right now.',
+  supportUnread: 'Unread messages: {count}',
+  today: 'Today',
+  yesterday: 'Yesterday',
+  addImage: 'Add image',
+  removeImage: 'Remove image',
+  openImage: 'Open image',
+  imageError: 'This image cannot be used. Please choose another one.',
 };

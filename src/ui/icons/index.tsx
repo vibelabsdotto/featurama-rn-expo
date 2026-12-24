@@ -32,3 +32,11 @@ export function ChatBubbleIcon({ size, color }: IconProps): JSX.Element {
 export function SendIcon({ size, color }: IconProps): JSX.Element {
   return <SvgIcon size={size} color={color} paths={ICON_PATHS.send} />;
 }
+
+export function ChevronRightIcon({ size, color }: IconProps): JSX.Element {
+  return <SvgIcon size={size} color={color} paths={ICON_PATHS.chevronRight} />;
+}
+
+export function ImageIcon({ size, color }: IconProps): JSX.Element {
+  return <SvgIcon size={size} color={color} paths={ICON_PATHS.image} />;
+}

@@ -1,11 +1,12 @@
 import type { JSX } from 'react';
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Keyboard, Platform, StyleSheet, Dimensions } from 'react-native';
-import type { KeyboardEvent, LayoutChangeEvent } from 'react-native';
+import { useMemo, useRef } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Platform, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { ChevronLeftIcon, ChevronUpIcon } from '../icons';
 import { CommentItem } from './CommentItem';
 import { AddCommentForm } from './AddCommentForm';
+import { AttachmentImages } from './AttachmentImages';
+import { useKeyboardOverlap } from '../utils/useKeyboardOverlap';
 import type { FeatureRequest, Comment } from '../../types';
 import type { FeaturamaStrings } from '../strings/en';
 import type { SupportedLocale } from '../utils/locale';
@@ -80,67 +81,10 @@ export function RequestDetailView({
     }
   };
 
-  // On Android, manually track keyboard height instead of using KeyboardAvoidingView
-  // which doesn't properly reset after keyboard dismissal.
-  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const showSub = Keyboard.addListener('keyboardDidShow', (e) => {
-      setAndroidKeyboardHeight(e.endCoordinates.height);
-    });
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      setAndroidKeyboardHeight(0);
-    });
-    return () => { showSub.remove(); hideSub.remove(); };
-  }, []);
-
-  const isIOS = Platform.OS === 'ios';
-  const keyboardHeight = useRef(0);
-  const containerLayout = useRef({ width: 0, height: 0, restingHeight: 0 });
-  const [keyboardOverlap, setKeyboardOverlap] = useState(0);
-  const updateKeyboardOverlap = useCallback(() => {
-    // The composer is bottom-anchored. Fabric's measureInWindow can omit a
-    // native sheet's translation, so use keyboard height, not absolute view Y.
-    const { height, restingHeight } = containerLayout.current;
-    const resizedByHost = Math.max(0, restingHeight - height);
-    setKeyboardOverlap(keyboardHeight.current === 0 ? 0
-      : Math.max(0, keyboardHeight.current - resizedByHost + keyboardVerticalOffset));
-  }, [keyboardVerticalOffset]);
-
-  const handleContainerLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    const previous = containerLayout.current;
-    // A width change starts a new orientation/layout baseline.
-    const restingHeight = keyboardHeight.current === 0 || width !== previous.width
-      ? height : previous.restingHeight;
-    containerLayout.current = { width, height, restingHeight };
-    updateKeyboardOverlap();
-  }, [updateKeyboardOverlap]);
-
-  useEffect(() => {
-    if (!isIOS) return;
-    const update = (event: KeyboardEvent) => {
-      const { screenY, height } = event.endCoordinates;
-      keyboardHeight.current = screenY >= Dimensions.get('window').height ? 0 : height;
-      updateKeyboardOverlap();
-    };
-    const hide = () => {
-      keyboardHeight.current = 0;
-      setKeyboardOverlap(0);
-    };
-    const metrics = Keyboard.metrics();
-    keyboardHeight.current = metrics?.height ?? 0;
-    updateKeyboardOverlap();
-    const change = Keyboard.addListener('keyboardWillChangeFrame', update);
-    const changed = Keyboard.addListener('keyboardDidChangeFrame', update);
-    const shown = Keyboard.addListener('keyboardDidShow', update);
-    const hiding = Keyboard.addListener('keyboardWillHide', hide);
-    const hidden = Keyboard.addListener('keyboardDidHide', hide);
-    return () => { change.remove(); shown.remove(); hiding.remove(); hidden.remove(); changed.remove(); };
-  }, [isIOS, updateKeyboardOverlap]);
+  const { overlap, onLayout } = useKeyboardOverlap(keyboardVerticalOffset);
 
   return (
-    <View style={styles.container} onLayout={isIOS ? handleContainerLayout : undefined}>
+    <View style={styles.container} onLayout={onLayout}>
       {/* Header */}
       {!nativeHeader && <View style={[styles.header, { paddingTop: insetTop + 8, backgroundColor: theme.background, borderColor: theme.border }]}>
         <TouchableOpacity onPress={onBack} style={styles.headerButton}
@@ -182,6 +126,11 @@ export function RequestDetailView({
 
         {/* Description */}
         <Text style={[styles.description, { color: theme.textSecondary }]}>{request.description}</Text>
+        {request.attachments && request.attachments.length > 0 && (
+          <View style={styles.attachments}>
+            <AttachmentImages uris={request.attachments.map(({ url }) => url)} strings={strings} />
+          </View>
+        )}
 
         {/* Vote button */}
         <TouchableOpacity
@@ -230,12 +179,11 @@ export function RequestDetailView({
       </ScrollView>
 
       {/* Add comment form */}
-      <View style={isIOS ? (keyboardOverlap > 0 ? { marginBottom: keyboardOverlap } : undefined)
-        : androidKeyboardHeight > 0 ? { marginBottom: androidKeyboardHeight } : undefined}>
+      <View style={overlap > 0 ? { marginBottom: overlap } : undefined}>
         <AddCommentForm
           strings={strings}
           isSubmitting={isSubmittingComment}
-          safeAreaBottom={isIOS && keyboardOverlap > 0 ? 0 : insetBottom}
+          safeAreaBottom={Platform.OS === 'ios' && overlap > 0 ? 0 : insetBottom}
           onSubmit={handleAddComment}
         />
       </View>
@@ -297,6 +245,9 @@ const styles = StyleSheet.create({
   description: {
     fontSize: 15,
     lineHeight: 22,
+    marginBottom: 16,
+  },
+  attachments: {
     marginBottom: 16,
   },
   voteButton: {

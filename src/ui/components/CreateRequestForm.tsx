@@ -13,23 +13,31 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { CloseIcon } from '../icons';
+import { CloseIcon, ImageIcon } from '../icons';
+import { ImageStrip } from './ImageStrip';
+import { useImageAttachments } from '../utils/useImageAttachments';
+import type { UploadsConfig } from '../../types';
+import type { LocalImage } from '../../uploads';
 import type { FeaturamaStrings } from '../strings/en';
+
+const MAX_IMAGES = 5;
 
 interface CreateRequestFormProps {
   strings: FeaturamaStrings;
   emailCollection: 'none' | 'optional' | 'required';
+  uploads?: UploadsConfig | null;
   insetTop: number;
   insetBottom: number;
   keyboardVerticalOffset: number;
   nativeHeader?: boolean;
-  onSubmit: (title: string, description: string, email?: string) => Promise<void>;
+  onSubmit: (title: string, description: string, email: string | undefined, images: LocalImage[]) => Promise<void>;
   onCancel: () => void;
 }
 
 export function CreateRequestForm({
   strings,
   emailCollection,
+  uploads,
   insetTop,
   insetBottom,
   keyboardVerticalOffset,
@@ -43,6 +51,7 @@ export function CreateRequestForm({
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [emailTouched, setEmailTouched] = useState(false);
+  const { images, isAvailable, isFull, isPicking, pick, remove, clear } = useImageAttachments(uploads, MAX_IMAGES, strings);
   const submittingRef = useRef(false);
   const confirmingRef = useRef(false);
 
@@ -55,6 +64,7 @@ export function CreateRequestForm({
   const canSubmit = Boolean(
     title.trim() &&
     !isSubmitting &&
+    !isPicking &&
     !emailError &&
     (emailCollection !== 'required' || trimmedEmail)
   );
@@ -65,11 +75,12 @@ export function CreateRequestForm({
     submittingRef.current = true;
     setIsSubmitting(true);
     try {
-      await onSubmit(title.trim(), description.trim(), email.trim() || undefined);
+      await onSubmit(title.trim(), description.trim(), email.trim() || undefined, images);
       setTitle('');
       setDescription('');
       setEmail('');
       setEmailTouched(false);
+      clear();
     } catch {
       // Rejection is handled at the event boundary, before any draft reset.
       Alert.alert(strings.error, strings.mutationError);
@@ -77,7 +88,7 @@ export function CreateRequestForm({
       submittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [title, description, email, onSubmit, strings]);
+  }, [title, description, email, images, clear, onSubmit, strings]);
 
   const handleSubmit = useCallback(() => {
     if (!canSubmit || submittingRef.current || confirmingRef.current) return;
@@ -156,6 +167,24 @@ export function CreateRequestForm({
           numberOfLines={5}
           textAlignVertical="top"
         />
+        {isAvailable && (
+          <View style={styles.images}>
+            <ImageStrip images={images} strings={strings} disabled={isSubmitting} onRemove={remove} />
+            {!isFull && (
+              <TouchableOpacity
+                style={styles.addImageButton}
+                onPress={() => void pick()}
+                disabled={isPicking || isSubmitting}
+                accessibilityRole="button"
+              >
+                {isPicking
+                  ? <ActivityIndicator size="small" color={theme.accent} />
+                  : <ImageIcon size={20} color={theme.accent} />}
+                <Text style={[styles.addImageText, { color: theme.accent }]}>{strings.addImage}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
         {emailCollection !== 'none' && (
           <View>
             <TextInput
@@ -256,6 +285,20 @@ const styles = StyleSheet.create({
   },
   textArea: {
     minHeight: 120,
+  },
+  images: {
+    gap: 4,
+  },
+  addImageButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 8,
+    minHeight: 44,
+  },
+  addImageText: {
+    fontSize: 15,
+    fontWeight: '500',
   },
   emailHint: {
     fontSize: 13,
