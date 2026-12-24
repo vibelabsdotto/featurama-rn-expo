@@ -23,6 +23,7 @@ interface ImageManipulatorModule {
 interface NotificationPermissions {
   status: string;
   granted: boolean;
+  canAskAgain: boolean;
   ios?: { status?: number };
 }
 

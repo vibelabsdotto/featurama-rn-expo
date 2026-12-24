@@ -29,7 +29,9 @@ export async function enablePush(client: FeaturamaClient, mode: PushMode, locale
     let permission = await notifications.getPermissionsAsync();
     const isAllowed = () => permission.granted
       || [IOS_PROVISIONAL, IOS_EPHEMERAL].includes(permission.ios?.status ?? 0);
-    if (!isAllowed() && permission.status === 'undetermined') {
+    // Android 13 reports "denied" before the first question, iOS after it.
+    const canAsk = Platform.OS === 'android' ? permission.canAskAgain : permission.status === 'undetermined';
+    if (!isAllowed() && canAsk) {
       if (Platform.OS === 'android' && (await notifications.getNotificationChannelsAsync()).length === 0) {
         // Android 13 shows no prompt before the app has a channel.
         await notifications.setNotificationChannelAsync('default', { name: 'Default', importance: DEFAULT_IMPORTANCE });
