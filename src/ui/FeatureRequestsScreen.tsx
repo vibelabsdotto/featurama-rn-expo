@@ -334,6 +334,7 @@ export function FeatureRequestsScreen({
             insetTop={insets.top}
             insetBottom={insets.bottom}
             keyboardVerticalOffset={effectiveKeyboardOffset}
+            isVisible={isActive}
             nativeHeader={nativeHeader}
             onBack={handleBack}
             onToggleRequestVote={handleToggleRequestVoteInDetail}

@@ -123,6 +123,7 @@ The chat is for questions and problems. Feature wishes stay requests with votes.
 
 - Messages appear at once. A failed message stays in the chat and is sent again with a tap, never twice.
 - New replies load every 5 seconds while the chat is visible and the app is in the foreground.
+- On Android the chat and the comment field work with `softwareKeyboardLayoutMode` `'pan'` and `'resize'`. The SDK sets the window's soft input mode while they are open and then restores yours. In Expo Go this native part is missing, so use `'resize'` there.
 - Turn the chat on or off in the project dashboard. When it is off, the entry in the feedback screen disappears.
 - If your navigator keeps screens mounted (tabs), pass `isActive={isFocused}`. The Expo Router screens do this themselves.
 

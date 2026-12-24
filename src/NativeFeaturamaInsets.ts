@@ -17,6 +17,10 @@ export interface Spec extends TurboModule {
 
   // 32 bytes from the platform's secure random source. Missing in binaries built before 0.2.0.
   getRandomHex(): string;
+
+  // Android: while at least one composer is active, the system must not move the window for
+  // the keyboard, because the SDK does. No-op on iOS. Missing in binaries built before 0.2.0.
+  setComposerActive(active: boolean): void;
 }
 
 export default TurboModuleRegistry.get<Spec>('FeaturamaInsets');

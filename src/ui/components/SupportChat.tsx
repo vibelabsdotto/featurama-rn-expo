@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { ImageIcon, SendIcon } from '../icons';
 import { ImageStrip } from './ImageStrip';
@@ -39,7 +39,7 @@ export function SupportChat({
   const { items, status, send, retry } = useSupportChat(isVisible, locale, strings);
   const uploads = config?.uploads;
   const attachments = useImageAttachments(uploads, uploads?.maxPerMessage ?? DEFAULT_MAX_IMAGES, strings);
-  const { overlap, onLayout } = useKeyboardOverlap(keyboardVerticalOffset);
+  const { overlap, onLayout } = useKeyboardOverlap(keyboardVerticalOffset, isVisible);
   const canSend = Boolean(content.trim() || attachments.images.length > 0) && !attachments.isPicking;
   const canAttach = !attachments.isFull && !attachments.isPicking;
 
@@ -94,7 +94,7 @@ export function SupportChat({
         backgroundColor: theme.card,
         borderColor: theme.border,
         marginBottom: overlap,
-        paddingBottom: overlap > 0 ? 12 : Math.max(insetBottom, 12),
+        paddingBottom: Platform.OS === 'ios' && overlap > 0 ? 12 : Math.max(insetBottom, 12),
       }]}>
         <ImageStrip images={attachments.images} strings={strings} onRemove={attachments.remove} />
         <View style={styles.composerRow}>

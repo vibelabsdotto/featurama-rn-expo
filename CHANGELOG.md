@@ -22,4 +22,5 @@ All new packages are optional. On a server without the new features the SDK beha
 ### Changed
 
 - The native module also creates the secure token for the chat. Rebuild plain React Native apps.
+- Android: the comment field stays directly above the keyboard in apps with `softwareKeyboardLayoutMode: 'pan'`. While a comment or chat field is open, the native module sets the window's soft input mode and then restores yours. Rebuild the app for this.
 - The button for a new request has a localized accessibility label.

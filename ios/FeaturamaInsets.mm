@@ -99,6 +99,11 @@ RCT_EXPORT_SYNCHRONOUS_TYPED_METHOD(NSString *, getRandomHex)
   return hex;
 }
 
+// Only Android moves the window for the keyboard.
+RCT_EXPORT_METHOD(setComposerActive:(BOOL)active)
+{
+}
+
 - (NSDictionary *)getConstants
 {
   // Runs on main thread (requiresMainQueueSetup = YES) during module init

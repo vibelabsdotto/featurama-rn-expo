@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Dimensions, Keyboard, Platform } from 'react-native';
+import { Dimensions, Keyboard, Platform, TurboModuleRegistry } from 'react-native';
 import type { KeyboardEvent, LayoutChangeEvent } from 'react-native';
+import type { Spec } from '../../NativeFeaturamaInsets';
 
 /**
  * Space a bottom-anchored composer must leave for the keyboard.
  * Attach `onLayout` to the container that fills the screen.
+ * Pass `isActive: false` while another screen covers the composer.
  */
-export function useKeyboardOverlap(keyboardVerticalOffset: number): {
+export function useKeyboardOverlap(keyboardVerticalOffset: number, isActive: boolean): {
   overlap: number;
   onLayout: ((event: LayoutChangeEvent) => void) | undefined;
 } {
@@ -23,6 +25,16 @@ export function useKeyboardOverlap(keyboardVerticalOffset: number): {
     });
     return () => { showSub.remove(); hideSub.remove(); };
   }, []);
+
+  // With `adjustPan` the system would move the window on top of the margin set here.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !isActive) return;
+    const native = TurboModuleRegistry.get<Spec>('FeaturamaInsets');
+    // Missing in Expo Go and in binaries built before 0.2.0.
+    if (!native?.setComposerActive) return;
+    native.setComposerActive(true);
+    return () => native.setComposerActive(false);
+  }, [isActive]);
 
   const isIOS = Platform.OS === 'ios';
   const keyboardHeight = useRef(0);

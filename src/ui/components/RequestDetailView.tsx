@@ -23,6 +23,8 @@ interface RequestDetailViewProps {
   insetTop: number;
   insetBottom: number;
   keyboardVerticalOffset: number;
+  /** False while another screen covers the detail. */
+  isVisible: boolean;
   nativeHeader?: boolean;
   onBack: () => void;
   onToggleRequestVote: () => void;
@@ -43,6 +45,7 @@ export function RequestDetailView({
   insetTop,
   insetBottom,
   keyboardVerticalOffset,
+  isVisible,
   nativeHeader = false,
   onBack,
   onToggleRequestVote,
@@ -81,7 +84,7 @@ export function RequestDetailView({
     }
   };
 
-  const { overlap, onLayout } = useKeyboardOverlap(keyboardVerticalOffset);
+  const { overlap, onLayout } = useKeyboardOverlap(keyboardVerticalOffset, isVisible);
 
   return (
     <View style={styles.container} onLayout={onLayout}>
