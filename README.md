@@ -1,28 +1,233 @@
 # @vibelabsdotto/featurama-rn-expo
 
-Featurama feature-request UI and client for React Native and Expo. One SDK for Expo Go, development builds, and native React Native apps. The optional native safe-area module is not required in Expo Go; pass `safeAreaTop`/`safeAreaBottom` when embedding the screen in a modal.
+Feature requests with votes and a support chat for React Native and Expo. The SDK comes with finished screens in 11 languages, light and dark mode, and a typed client for your own UI. It runs in Expo Go, development builds and plain React Native apps.
 
-## Install
+**Updating from 0.1.x? Read [Upgrade to 0.2.0](#upgrade-to-020) first. The default server has changed.**
 
-```sh
-npm install @vibelabsdotto/featurama-rn-expo @react-native-async-storage/async-storage react-native-svg
-```
+## Set up with Expo
 
-For Expo apps also install the compatible optional localization module with `npx expo install expo-localization`. Provide your **project API key** (`fm_live_…`), not a developer PAT (`fm_dev_…`). Project keys are intended for client apps and are restricted to a project; do not treat them as admin credentials.
+1. Install the packages:
+
+   ```sh
+   npx expo install @vibelabsdotto/featurama-rn-expo @react-native-async-storage/async-storage react-native-svg
+   npx expo install expo-localization expo-image-picker expo-image-manipulator expo-notifications
+   ```
+
+   The second line is optional. Leave out what you do not need, see [Optional packages](#optional-packages).
+
+2. Wrap your app in the provider. Use the project API key (`fm_live_…`) from the dashboard, not a developer token (`fm_dev_…`). Project keys are made for client apps.
+
+   ```tsx
+   // app/_layout.tsx
+   import { Stack } from 'expo-router';
+   import { FeaturamaProvider } from '@vibelabsdotto/featurama-rn-expo';
+
+   const featurama = { apiKey: 'fm_live_…' };
+
+   export default function RootLayout() {
+     return (
+       <FeaturamaProvider config={featurama}>
+         <Stack>
+           <Stack.Screen name="feedback" options={{ presentation: 'modal' }} />
+           <Stack.Screen name="support" options={{ presentation: 'modal' }} />
+         </Stack>
+       </FeaturamaProvider>
+     );
+   }
+   ```
+
+3. Add the two screens. This is for Expo Router 57. Use `/expo-router` instead of `/expo-router-v57` for Router 5 and 6.
+
+   ```tsx
+   // app/feedback.tsx
+   import { ExpoRouterFeatureRequestsScreen } from '@vibelabsdotto/featurama-rn-expo/expo-router-v57';
+
+   export default function Feedback() {
+     return <ExpoRouterFeatureRequestsScreen colorScheme="light" accentColor="#1395d6" />;
+   }
+   ```
+
+   ```tsx
+   // app/support.tsx
+   import { ExpoRouterSupportChatScreen } from '@vibelabsdotto/featurama-rn-expo/expo-router-v57';
+
+   export default function Support() {
+     return <ExpoRouterSupportChatScreen colorScheme="light" accentColor="#1395d6" />;
+   }
+   ```
+
+4. Open them with `router.push('/feedback')` and `router.push('/support')`. The feedback screen also has its own entry to the chat, so one button is enough to start.
+
+Packages with native code need a new development build (`npx expo run:ios`, `npx expo run:android` or EAS Build).
+
+## Set up with plain React Native
+
+1. Install the packages and rebuild the app:
+
+   ```sh
+   npm install @vibelabsdotto/featurama-rn-expo @react-native-async-storage/async-storage react-native-svg
+   npx pod-install
+   ```
+
+2. Show the screens anywhere in your app, for example in a `Modal` or a navigator:
+
+   ```tsx
+   import { FeaturamaProvider, FeatureRequestsScreen, SupportChatScreen } from '@vibelabsdotto/featurama-rn-expo';
+
+   const featurama = { apiKey: 'fm_live_…' };
+
+   export function Feedback({ onClose }: { onClose: () => void }) {
+     return (
+       <FeaturamaProvider config={featurama}>
+         <FeatureRequestsScreen colorScheme="light" accentColor="#1395d6" onClose={onClose} />
+       </FeaturamaProvider>
+     );
+   }
+   ```
+
+   `SupportChatScreen` takes the same `colorScheme`, `accentColor`, `locale`, `theme`, `onClose` and safe area props.
+
+3. To allow images, pass your picker. This example uses `react-native-image-picker`:
+
+   ```tsx
+   import { launchImageLibrary } from 'react-native-image-picker';
+   import type { ImagePickerFunction } from '@vibelabsdotto/featurama-rn-expo';
+
+   const pickImages: ImagePickerFunction = async ({ limit }) => {
+     const { assets = [] } = await launchImageLibrary({
+       mediaType: 'photo', selectionLimit: limit, maxWidth: 2048, maxHeight: 2048, quality: 0.8,
+     });
+     return assets.flatMap(({ uri, type, width, height }) =>
+       uri ? [{ uri, contentType: type, width, height }] : []);
+   };
+
+   <FeaturamaProvider config={featurama} pickImages={pickImages}>
+   ```
+
+For push notifications see [Without expo-notifications](#without-expo-notifications).
+
+## Optional packages
+
+The SDK works without all of these. It never forces a new native dependency on your app.
+
+| Package | With it | Without it |
+| --- | --- | --- |
+| `expo-localization` or `react-native-localize` | Reliable device language | React Native's own language setting |
+| `expo-image-picker` | Image button in chat and request form | Hidden, unless you pass `pickImages` |
+| `expo-image-manipulator` | Images are scaled to 2048 px and sent as JPEG without metadata | Images are sent the way the picker returns them |
+| `expo-notifications` | Push permission, token and taps are handled | No push, or register your own token |
+
+## Support chat
+
+The chat is for questions and problems. Feature wishes stay requests with votes. Every installation has one conversation per project. It is protected by a random token on the device, so reinstalling the app starts a new conversation.
+
+- Messages appear at once. A failed message stays in the chat and is sent again with a tap, never twice.
+- New replies load every 5 seconds while the chat is visible and the app is in the foreground.
+- Turn the chat on or off in the project dashboard. When it is off, the entry in the feedback screen disappears.
+- If your navigator keeps screens mounted (tabs), pass `isActive={isFocused}`. The Expo Router screens do this themselves.
+
+Show a badge in your own UI:
 
 ```tsx
-import { FeaturamaProvider, FeatureRequestsScreen } from '@vibelabsdotto/featurama-rn-expo';
+import { useUnreadSupportCount } from '@vibelabsdotto/featurama-rn-expo';
 
-export function Requests() {
-  return (
-    <FeaturamaProvider config={{ apiKey: 'fm_live_…' }}>
-      <FeatureRequestsScreen />
-    </FeaturamaProvider>
-  );
+const unread = useUnreadSupportCount();
+```
+
+The hook loads on mount and when the app returns to the foreground. Outside of React use `await client.getUnreadSupportCount()`.
+
+## Tell Featurama who pays
+
+`identify` adds details to the user's messages, requests and votes in your dashboard. Call it whenever you know something new:
+
+```tsx
+import { useEffect } from 'react';
+import { useFeaturama } from '@vibelabsdotto/featurama-rn-expo';
+
+const { client } = useFeaturama();
+
+useEffect(() => {
+  void client.identify({
+    isPaying: customerInfo.activeSubscriptions.length > 0,
+    plan: 'pro_yearly',
+    customerId: customerInfo.originalAppUserId,
+  });
+}, [client, customerInfo]);
+```
+
+You can also set `name`, `email` and up to 20 `attributes`. Omitted fields stay as they are, `null` clears a field. With an email the user gets replies by mail when no push arrives. `identify` never throws. After a network failure the data is sent with the next SDK call. `isPaying` is information for you, not an entitlement check.
+
+## Push notifications
+
+With `expo-notifications` installed, the SDK asks for permission right after the user has sent the first message or request, never at app start. It then registers the token. Users get a push for support replies, comments and status changes.
+
+- Expo push tokens are the default. They need an EAS project ID in your app config (`npx eas init`).
+- `<FeaturamaProvider push="native">` registers the APNs or FCM token instead. Add your APNs or FCM credentials in the project dashboard.
+- `<FeaturamaProvider push={false}>` turns this off.
+
+Open the right screen after a tap:
+
+```tsx
+// app/_layout.tsx, in a component below FeaturamaProvider
+import { useRouter } from 'expo-router';
+import { useFeaturamaNotifications } from '@vibelabsdotto/featurama-rn-expo';
+
+function RootNavigator() {
+  const router = useRouter();
+  useFeaturamaNotifications((notification) => {
+    if (notification.type === 'support_reply') {
+      router.push('/support');
+    } else if (notification.status === 'Done') {
+      // The board, where the review card can appear.
+      router.push({ pathname: '/feedback', params: { filter: 'done' } });
+    } else {
+      router.push({ pathname: '/feedback', params: { requestId: notification.requestId } });
+    }
+  });
+  return <Stack />;
 }
 ```
 
-The SDK defaults to `https://api.featurama.app`. For the new Preview, set `baseUrl: 'https://newapi.featurama.app'` and use a project key created **in that Preview**. The two instances do not share projects or API keys.
+```tsx
+// app/feedback.tsx
+const { requestId, filter } = useLocalSearchParams<{ requestId?: string; filter?: RequestFilter }>();
+
+<ExpoRouterFeatureRequestsScreen
+  colorScheme="light"
+  accentColor="#1395d6"
+  initialRequestId={requestId}
+  initialFilter={filter}
+/>
+```
+
+The hook also works when the tap started the app, and ignores all other notifications.
+
+### Without expo-notifications
+
+Register the token yourself and pass the data of a tapped notification to `parseFeaturamaNotification`:
+
+```tsx
+await client.registerPushToken({ provider: 'apns', token, environment: 'production' });
+await client.registerPushToken({ provider: 'fcm', token });
+
+messaging().onNotificationOpenedApp((message) => {
+  const notification = parseFeaturamaNotification(message.data);
+  if (notification?.type === 'support_reply') navigation.navigate('Support');
+});
+```
+
+`client.unregisterPushToken('fcm')` stops push for this installation.
+
+## Upgrade to 0.2.0
+
+**Breaking: the default server is now `https://newapi.featurama.app`.** Up to 0.1.5 it was `https://api.featurama.app`. The two instances do not share projects, requests or keys.
+
+- Your key is from the new instance and you set `baseUrl: 'https://newapi.featurama.app'`: nothing breaks, you can remove `baseUrl`.
+- Your key is from the old instance: create the project on the new instance and use its key. Until then keep the old server with `baseUrl: 'https://api.featurama.app'`. The board works there as before. Chat, images, `identify` and push are not available on the old server and stay hidden.
+
+`^0.1.x` ranges do not pick up 0.2.0. You decide when to update.
+
+All existing props and exports work as before. Rebuild the native app once. In plain React Native the chat needs the updated native module for its secure token.
 
 ## Local example
 
@@ -61,7 +266,9 @@ export default function FeedbackRoute() {
 
 The list's native close action dismisses the route (or calls `onClose` if supplied). Form/detail use native back actions to return to the list; the form's submit control is in the scrollable body so it stays available without a second header. Android Back and an attempted iOS modal-dismiss gesture on a child view return to the list before the route can close; on the list, the gesture dismisses the route. Returning from an unfinished form discards its draft, but a header title/state update alone does not.
 
-This mode requires an Expo Router **native Stack** route. In Tabs/other navigator contexts it falls back to the SDK header. Do not mount the opt-in entry point inside a React Native `Modal`: that modal is not a Stack route even if its parent is one. For a React Native `Modal`, or an app without Expo Router, use the normal `FeatureRequestsScreen` import and its existing SDK header. `example/` offers both modes side-by-side.
+The support chat works the same way. It opens inside the feedback route with a native back action, or as its own route with `ExpoRouterSupportChatScreen`.
+
+This mode requires an Expo Router **native Stack** route. In Tabs/other navigator contexts it falls back to the SDK header. Do not mount the opt-in entry point inside a React Native `Modal`: that modal is not a Stack route even if its parent is one. For a React Native `Modal`, or an app without Expo Router, use the normal `FeatureRequestsScreen` import and its existing SDK header. `example/` shows both modes, the chat, `identify` and push.
 
 ## API
 
@@ -71,7 +278,9 @@ Pass `locale="de"` or `locale="en"` to `FeatureRequestsScreen` or either Expo Ro
 
 Request and comment submission show a localized alert when a write fails and preserve the draft. Only a resolved write clears the form. In-flight submissions and votes use synchronous guards to ignore repeated taps; after failure, retry is manual. The SDK does not automatically retry writes or expose server error payloads to users. A timeout can occur after the server accepted a write, so a later manual retry is not an exactly-once guarantee.
 
-`FeaturamaClient` exposes `getConfig`, `getRequests`, `createRequest`, `updateRequest`, `toggleVote`, `getComments`, `addComment`, and comment-voting methods. The bundled `FeatureRequestsScreen` provides the end-user UI. Consult `src/types/index.ts` for input/output types.
+`FeaturamaClient` exposes `getConfig`, `getRequests`, `createRequest`, `updateRequest`, `toggleVote`, `getComments`, `addComment`, comment voting, `identify`, `uploadImage`, `getSupportConversation`, `sendSupportMessage`, `markSupportRead`, `getUnreadSupportCount`, `registerPushToken` and `unregisterPushToken`. Get it with `useFeaturama()` or create one with `new FeaturamaClient(config)`. See `src/types/index.ts` for input and output types.
+
+In a custom UI pass `await client.getIdentifier()` as `submitterIdentifier` and `voterIdentifier`. Then requests, chat, `identify` and push belong to the same user.
 
 ### Review prompt after a shipped request
 
@@ -90,6 +299,8 @@ import * as StoreReview from 'expo-store-review';
   onRequestShipped={() => { void StoreReview.requestReview(); }}
 />
 ```
+
+A push about a finished request should open the board, not the request, so the card can appear. The example under [Push notifications](#push-notifications) does this.
 
 ### Loading requests with an asynchronous identity
 

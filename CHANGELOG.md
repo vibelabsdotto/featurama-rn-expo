@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.2.0
+
+### Breaking
+
+- The default `baseUrl` is now `https://newapi.featurama.app` (before: `https://api.featurama.app`). The two instances do not share projects or keys. With a key of the old instance, set `baseUrl: 'https://api.featurama.app'` or move the project to the new instance. `^0.1.x` ranges do not pick up this version.
+
+### Added
+
+- Review card on the board after a submitted or voted request has shipped, and the `onRequestShipped` callback.
+- Support chat: `SupportChatScreen`, `ExpoRouterSupportChatScreen` and a separate entry with unread badge in `FeatureRequestsScreen`.
+- `useUnreadSupportCount` and `client.getUnreadSupportCount()`.
+- Images in the chat and in feature requests, with full-screen preview. Uses `expo-image-picker` and `expo-image-manipulator` when installed, or your own picker through `pickImages`.
+- `client.identify()` for paying status, plan, customer ID, name, email and attributes.
+- Push notifications through `expo-notifications` when installed, or with your own token. `useFeaturamaNotifications` and `parseFeaturamaNotification` handle taps.
+- `initialRequestId`, `initialFilter` and `isActive` props.
+- `client.getIdentifier()` for custom UIs.
+
+All new packages are optional. On a server without the new features the SDK behaves like 0.1.5.
+
+### Changed
+
+- The native module also creates the secure token for the chat. Rebuild plain React Native apps.
+- The button for a new request has a localized accessibility label.
