@@ -18,7 +18,7 @@ export function Branding({ safeAreaBottom }: BrandingProps): JSX.Element {
         style={[styles.badge, { backgroundColor: theme.gray100 }]}
       >
         <FeaturamaLogoIcon size={16} color={theme.accent} />
-        <Text maxFontSizeMultiplier={1.4} style={[styles.text, { color: theme.textSecondary }]}>
+        <Text maxFontSizeMultiplier={1.2} style={[styles.text, { color: theme.textSecondary }]}>
           Powered by Featurama
         </Text>
       </TouchableOpacity>
