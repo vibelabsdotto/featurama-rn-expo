@@ -20,7 +20,7 @@ class FeaturamaInsetsModule(
 
     override fun getSafeAreaInsets(): WritableMap {
         val result = Arguments.createMap()
-        val activity = currentActivity
+        val activity = reactApplicationContext.currentActivity
         if (activity == null) {
             result.putDouble("top", 0.0)
             result.putDouble("right", 0.0)
