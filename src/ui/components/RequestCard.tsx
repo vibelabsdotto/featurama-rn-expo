@@ -128,6 +128,8 @@ const styles = StyleSheet.create({
   requestTitle: {
     fontSize: 16,
     fontWeight: '600',
+    // Keeps the text clear of the comment bubble.
+    paddingRight: 28,
   },
   requestDescription: {
     fontSize: 13,
