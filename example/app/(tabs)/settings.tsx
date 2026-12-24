@@ -1,7 +1,9 @@
-// Settings Screen - Theme only (minimal for SDK testing)
+// Settings Screen - Theme and identify (minimal for SDK testing)
 
-import { View, Text, StyleSheet, ScrollView, Pressable } from 'react-native';
+import { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, Switch } from 'react-native';
 import { Moon, Sun, Settings } from 'lucide-react-native';
+import { useFeaturama } from '@vibelabsdotto/featurama-rn-expo';
 import { useThemeStore } from '@stores/themeStore';
 import { ThemeMode } from '@apptypes/enums';
 import { ScreenLayout } from '@components/common/ScreenLayout';
@@ -10,6 +12,21 @@ export default function SettingsScreen() {
   const colors = useThemeStore((state) => state.colors);
   const themeMode = useThemeStore((state) => state.themeMode);
   const setThemeMode = useThemeStore((state) => state.setThemeMode);
+
+  const { client } = useFeaturama();
+  const [isPaying, setIsPaying] = useState(false);
+  const [identifyResult, setIdentifyResult] = useState('');
+
+  // In a real app, call identify when your purchase state is known.
+  const handlePayingChange = async (value: boolean) => {
+    setIsPaying(value);
+    const user = await client.identify({
+      isPaying: value,
+      plan: value ? 'pro_yearly' : null,
+      attributes: { source: 'example' },
+    });
+    setIdentifyResult(user ? `Stored: isPaying ${user.isPaying}, plan ${user.plan}` : 'Not stored yet');
+  };
 
   return (
     <ScreenLayout safeArea padding={false}>
@@ -72,6 +89,24 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Identify */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            Identify
+          </Text>
+          <View style={[styles.sectionContent, styles.identifyRow, { backgroundColor: colors.card }]}>
+            <Text style={[styles.identifyLabel, { color: colors.text }]}>Paying user</Text>
+            <Switch
+              value={isPaying}
+              onValueChange={(value) => void handlePayingChange(value)}
+              accessibilityLabel="Paying user"
+            />
+          </View>
+          {identifyResult ? (
+            <Text style={[styles.identifyResult, { color: colors.textSecondary }]}>{identifyResult}</Text>
+          ) : null}
+        </View>
+
         {/* Info */}
         <Text style={[styles.versionFooter, { color: colors.textSecondary }]}>
           Featurama SDK Tester v1.0.0
@@ -120,5 +155,13 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segmentText: { fontSize: 14, fontWeight: '500' },
+  identifyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+  },
+  identifyLabel: { fontSize: 16 },
+  identifyResult: { fontSize: 13, marginTop: 8, marginLeft: 4 },
   versionFooter: { fontSize: 12, textAlign: 'center', marginTop: 8 },
 });

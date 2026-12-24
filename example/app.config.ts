@@ -28,6 +28,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-router',
     'expo-status-bar',
     'expo-build-properties',
+    'expo-image-picker',
+    'expo-notifications',
     [
       'expo-localization',
       {
@@ -56,5 +58,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     router: {
       origin: false,
     },
+    // Needed for Expo push tokens. `eas init` sets it in your own app.
+    eas: { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID },
   },
 });
