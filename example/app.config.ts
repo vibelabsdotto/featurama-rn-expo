@@ -27,7 +27,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     'expo-router',
     'expo-status-bar',
-    'expo-build-properties',
+    // iOS 27 only starts apps with scene support. SDK 58 has it by default.
+    ['expo-build-properties', { ios: { enableSceneSupport: true } }],
     'expo-image-picker',
     'expo-notifications',
     [
