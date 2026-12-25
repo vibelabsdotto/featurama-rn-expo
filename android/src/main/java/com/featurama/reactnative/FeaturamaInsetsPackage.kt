@@ -15,13 +15,14 @@ class FeaturamaInsetsPackage : BaseReactPackage() {
 
     override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
         mapOf(
+            // No argument names: they differ before React Native 0.77.
             FeaturamaInsetsModule.NAME to ReactModuleInfo(
-                name = FeaturamaInsetsModule.NAME,
-                className = FeaturamaInsetsModule.NAME,
-                canOverrideExistingModule = false,
-                needsEagerInit = false,
-                isCxxModule = false,
-                isTurboModule = true
+                FeaturamaInsetsModule.NAME, // name
+                FeaturamaInsetsModule.NAME, // className
+                false, // canOverrideExistingModule
+                false, // needsEagerInit
+                false, // isCxxModule
+                true // isTurboModule
             )
         )
     }
