@@ -9,6 +9,9 @@ interface ExpoModulesCore extends TurboModule {
  * A package can be missing, or installed while the running binary was built without its native part.
  * Metro reports a module that is unknown (Expo SDK 52 and 53) or throws while loading as a fatal
  * error, even inside try/catch, so the native side is checked before the package is required.
+ *
+ * Require at most one optional package per file. Metro 0.81 and older (Expo SDK 52) leaves a missing
+ * one out of the file's dependency list, and every later `require` then loads the wrong module.
  */
 export function hasExpoNativeModule(name: string): boolean {
   const global = globalThis as { expo?: { modules?: Record<string, unknown> } };

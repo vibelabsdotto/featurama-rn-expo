@@ -1,4 +1,5 @@
 import { Platform, Dimensions } from 'react-native';
+import { loadExpoConstants } from './expoConstants';
 import { hasExpoNativeModule } from './optionalModules';
 import type { DeviceInfoData } from './types';
 
@@ -51,12 +52,11 @@ export function collectDeviceInfo(): DeviceInfoData {
     // expo-device not installed
   }
 
-  // Optional: expo-constants for app version (lazy require). Needs no native check: it is a
-  // dependency of expo, and its import does not throw without the native part.
+  // Optional: expo-constants for app version (lazy require)
   try {
-    const Constants = require('expo-constants');
+    const Constants = loadExpoConstants();
     const manifest =
-      Constants.default?.expoConfig ?? Constants.default?.manifest;
+      Constants?.default?.expoConfig ?? Constants?.default?.manifest;
     if (manifest?.version) info.appVersion = manifest.version;
     if (Platform.OS === 'ios' && manifest?.ios?.buildNumber) {
       info.appBuild = manifest.ios.buildNumber;
