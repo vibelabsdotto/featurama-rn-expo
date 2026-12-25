@@ -5,5 +5,6 @@
 ### Fixed
 
 - Android builds work again with React Native 0.88 and later, which new Expo SDK 58 apps use. Version 0.1.5 stopped with `Function invocation 'getCurrentActivity()' expected` in `FeaturamaInsetsModule.kt`. If you patched 0.1.5 with `patch-package`, delete that patch file.
+- Release builds with Expo SDK 52 or 53 no longer crash when `expo-device`, `expo-localization` or `react-native-localize` is not installed. Before, the app closed with `Requiring unknown module` when a user sent a request.
 
-Nothing else changed since 0.1.5. The default `baseUrl` is still `https://api.featurama.app`.
+The default `baseUrl` is still `https://api.featurama.app`.

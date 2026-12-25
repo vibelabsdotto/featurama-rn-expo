@@ -1,4 +1,5 @@
 import { Platform, Dimensions } from 'react-native';
+import { hasExpoNativeModule } from './optionalModules';
 import type { DeviceInfoData } from './types';
 
 /**
@@ -32,10 +33,11 @@ export function collectDeviceInfo(): DeviceInfoData {
 
   // Optional: expo-device for model/manufacturer (lazy require, no crash if missing)
   try {
-    const ExpoDevice = require('expo-device');
-    if (ExpoDevice.modelName) info.deviceModel = ExpoDevice.modelName;
-    if (ExpoDevice.manufacturer) info.deviceManufacturer = ExpoDevice.manufacturer;
-    if (ExpoDevice.deviceType != null) {
+    const ExpoDevice = Platform.OS === 'web' || hasExpoNativeModule('ExpoDevice')
+      ? require('expo-device') : null;
+    if (ExpoDevice?.modelName) info.deviceModel = ExpoDevice.modelName;
+    if (ExpoDevice?.manufacturer) info.deviceManufacturer = ExpoDevice.manufacturer;
+    if (ExpoDevice?.deviceType != null) {
       const typeMap: Record<number, string> = {
         0: 'Unknown',
         1: 'Phone',
@@ -49,7 +51,8 @@ export function collectDeviceInfo(): DeviceInfoData {
     // expo-device not installed
   }
 
-  // Optional: expo-constants for app version (lazy require)
+  // Optional: expo-constants for app version (lazy require). Needs no native check: it is a
+  // dependency of expo, and its import does not throw without the native part.
   try {
     const Constants = require('expo-constants');
     const manifest =
