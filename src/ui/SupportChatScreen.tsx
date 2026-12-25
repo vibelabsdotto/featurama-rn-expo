@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFeaturama } from '../hooks/useFeaturama';
 import { createTheme } from './theme/createTheme';
@@ -8,6 +8,7 @@ import { getStringsForLocale } from './strings';
 import { getDeviceLocale } from './utils/locale';
 import { useAutoInsets } from './utils/useAutoInsets';
 import { useProjectConfig } from './utils/useProjectConfig';
+import { BottomInsetProbe } from './components/BottomInsetProbe';
 import { Header } from './components/Header';
 import { SupportChat, SupportUnavailable } from './components/SupportChat';
 import type { SupportChatScreenInternalProps } from './types';
@@ -29,7 +30,8 @@ export function SupportChatScreen({
     () => ({ ...createTheme(accentColor, colorScheme), ...themeOverrides }),
     [accentColor, colorScheme, themeOverrides]
   );
-  const insets = useAutoInsets(safeAreaTop, safeAreaBottom);
+  const [coveredBottom, setCoveredBottom] = useState(0);
+  const insets = useAutoInsets(safeAreaTop, safeAreaBottom, coveredBottom);
   const locale = useMemo(() => appLocale ?? getDeviceLocale(), [appLocale]);
   const strings = useMemo(() => getStringsForLocale(locale), [locale]);
   const { client } = useFeaturama();
@@ -55,6 +57,7 @@ export function SupportChatScreen({
             keyboardVerticalOffset={keyboardVerticalOffset ?? 0}
           />
         )}
+        {safeAreaBottom === undefined && <BottomInsetProbe onChange={setCoveredBottom} />}
       </View>
     </ThemeContext.Provider>
   );

@@ -28,12 +28,14 @@ function getDetectedInsets(): { top: number; right: number; bottom: number; left
 // Read insets synchronously at module load — getConstants() is sync via JSI
 const detected = getDetectedInsets();
 
+/** `coveredBottom` comes from `BottomInsetProbe`. It can only add to the inset of the window. */
 export function useAutoInsets(
   overrideTop?: number,
   overrideBottom?: number,
+  coveredBottom = 0,
 ): { top: number; bottom: number } {
   return {
     top: overrideTop ?? detected.top,
-    bottom: overrideBottom ?? detected.bottom,
+    bottom: overrideBottom ?? Math.max(detected.bottom, coveredBottom),
   };
 }

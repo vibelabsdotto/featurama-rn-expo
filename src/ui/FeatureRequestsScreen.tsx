@@ -18,6 +18,7 @@ import { useIsAppActive } from './utils/useSupportChat';
 import {
   findShippedRequest, markShippedRequestShown, storeReviewUrl, type ShippedRequest,
 } from './utils/shippedReview';
+import { BottomInsetProbe } from './components/BottomInsetProbe';
 import { Header } from './components/Header';
 import { FilterTabs } from './components/FilterTabs';
 import { CreateRequestForm } from './components/CreateRequestForm';
@@ -52,7 +53,8 @@ export function FeatureRequestsScreen({
     [accentColor, colorScheme, themeOverrides]
   );
 
-  const insets = useAutoInsets(safeAreaTop, safeAreaBottom);
+  const [coveredBottom, setCoveredBottom] = useState(0);
+  const insets = useAutoInsets(safeAreaTop, safeAreaBottom, coveredBottom);
   const effectiveKeyboardOffset = keyboardVerticalOffset ?? 0;
 
   const { client, push = 'expo' } = useFeaturama();
@@ -406,6 +408,7 @@ export function FeatureRequestsScreen({
             <Fab strings={strings} onPress={() => setIsAdding(true)} safeAreaBottom={insets.bottom} />
           </>
         )}
+        {safeAreaBottom === undefined && <BottomInsetProbe onChange={setCoveredBottom} />}
       </View>
     </ThemeContext.Provider>
   );

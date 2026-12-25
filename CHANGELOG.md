@@ -25,6 +25,7 @@ All new packages are optional. On a server without the new features the SDK beha
 - The native module also creates the secure token for the chat. Rebuild plain React Native apps.
 - Android: the comment field stays directly above the keyboard in apps with `softwareKeyboardLayoutMode: 'pan'`. While a comment or chat field is open, the native module sets the window's soft input mode and then restores yours. Rebuild the app for this.
 - Android without edge-to-edge: the comment field is no longer pushed up twice in a React Native `Modal`, and the screens no longer add space for system bars the window already keeps clear.
+- iOS: a native tab bar, for example `NativeTabs` in the default template of Expo SDK 58, no longer covers the comment field, the chat field and the button for a new request. The screens read the height from `react-native-safe-area-context` when it is installed. `safeAreaBottom` still replaces the detected value, so you can remove a value you only set for the tab bar.
 - Long request titles wrap before the comment bubble on the board.
 - The button for a new request has a localized accessibility label.
 
