@@ -28,6 +28,10 @@ All new packages are optional. On a server without the new features the SDK beha
 - Long request titles wrap before the comment bubble on the board.
 - The button for a new request has a localized accessibility label.
 
+### Fixed
+
+- Release builds with Expo SDK 52 or 53 no longer crash when `expo-device`, `expo-localization` or `react-native-localize` is not installed.
+
 ## 0.1.6
 
 ### Fixed
