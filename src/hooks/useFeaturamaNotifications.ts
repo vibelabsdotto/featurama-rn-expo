@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { loadNotifications } from '../optionalModules';
+import { loadNotifications } from '../expoNotifications';
 import { parseFeaturamaNotification } from '../push';
 import type { FeaturamaNotification } from '../types';
 

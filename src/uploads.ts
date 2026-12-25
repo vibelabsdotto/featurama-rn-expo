@@ -1,6 +1,7 @@
 import { Image } from 'react-native';
 import { FeaturamaError, FeaturamaErrorCode } from './errors';
-import { loadImageManipulator, loadImagePicker } from './optionalModules';
+import { loadImageManipulator } from './expoImageManipulator';
+import { loadImagePicker } from './expoImagePicker';
 import type { FeaturamaClient } from './client';
 import type { ImagePickerFunction, PickedImage, UploadsConfig } from './types';
 

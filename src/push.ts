@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import type { FeaturamaClient } from './client';
-import { loadApplication, loadNotifications } from './optionalModules';
+import { loadApplication } from './expoApplication';
+import { loadNotifications } from './expoNotifications';
 import type { FeaturamaNotification, PushMode, RegisterPushTokenInput } from './types';
 
 const DEFAULT_IMPORTANCE = 3;

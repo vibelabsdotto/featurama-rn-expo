@@ -1,5 +1,6 @@
-import { Platform, NativeModules, TurboModuleRegistry } from 'react-native';
+import { Platform, NativeModules } from 'react-native';
 import { hasExpoNativeModule } from '../../optionalModules';
+import { loadReactNativeLocalize } from './reactNativeLocalize';
 
 export type SupportedLocale =
   | 'en' | 'de' | 'fr' | 'es' | 'pt'
@@ -34,8 +35,7 @@ export function getDeviceLocale(): SupportedLocale {
   // Tier 2: react-native-localize
   if (!raw) {
     try {
-      const rnLocalize = Platform.OS === 'web' || TurboModuleRegistry.get('RNLocalize')
-        ? require('react-native-localize') : null;
+      const rnLocalize = loadReactNativeLocalize();
       const locales = rnLocalize?.getLocales?.();
       if (locales?.[0]?.languageCode) {
         raw = locales[0].languageCode;
